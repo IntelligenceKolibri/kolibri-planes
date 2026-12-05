@@ -1,7 +1,25 @@
+[server]
+enableStaticServing = true
+
 [theme]
-base = "dark"
+base = "light"
 primaryColor = "#F14821"
-backgroundColor = "#060606"
-secondaryBackgroundColor = "#1A120A"
-textColor = "#F6F2EE"
-font = "sans serif"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F6F2EE"
+textColor = "#1B1B1B"
+font = "Poppins"
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-Regular.ttf"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-Medium.ttf"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Poppins"
+url = "app/static/Poppins-Bold.ttf"
+weight = 700

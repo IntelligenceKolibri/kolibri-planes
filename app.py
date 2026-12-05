@@ -22,7 +22,27 @@ st.set_page_config(page_title="Plan de negocio · Kolibri", page_icon="🐦", la
 NAR = "#F14821"
 st.markdown(f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap');
-html, body, [class*="css"], h1, h2, h3, h4, button, input, textarea {{ font-family: Poppins, sans-serif; }}
+html, body, [class*="css"], h1, h2, h3, h4, button, input, textarea, label {{ font-family: Poppins, sans-serif !important; }}
+.stApp {{ background: #FFFFFF; }}
+h1 {{ font-weight: 700; letter-spacing: -0.5px; color: #060606; }}
+h2, h3 {{ font-weight: 700; color: #060606; }}
+/* Panel lateral negro, como la barra del sitio */
+[data-testid="stSidebar"] {{ background: #060606; border-right: 1px solid rgba(255,255,255,.08); }}
+[data-testid="stSidebar"] * {{ color: #F6F2EE; }}
+[data-testid="stSidebar"] input {{ background: #161616 !important; color: #FFFFFF !important; border: 1px solid #2a2a2a !important; border-radius: 14px !important; }}
+[data-testid="stSidebar"] [data-baseweb="input"], [data-testid="stSidebar"] [data-baseweb="base-input"] {{ background: #161616 !important; border-radius: 14px !important; }}
+[data-testid="stSidebar"] [data-testid="stExpander"] {{ border: 1px solid #2a2a2a; border-radius: 14px; background: #0e0e0e; }}
+/* Botones naranjas redondeados con brillo */
+.stButton > button, .stDownloadButton > button {{ border-radius: 999px; font-weight: 700; padding: 10px 24px; border: 2px solid {NAR}; transition: transform .2s, box-shadow .2s; }}
+.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {{ background: {NAR}; color: #fff; box-shadow: 0 6px 18px rgba(241,72,33,.28); }}
+.stButton > button[kind="secondary"] {{ background: transparent; color: {NAR}; }}
+[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{ color: #FFFFFF; border-color: #FFFFFF55; }}
+.stButton > button:hover, .stDownloadButton > button:hover {{ transform: translateY(-2px); box-shadow: 0 10px 26px rgba(241,72,33,.38); }}
+/* Pestañas y tarjetas */
+.stTabs [data-baseweb="tab"] {{ font-weight: 500; }}
+.stTabs [aria-selected="true"] {{ color: {NAR}; }}
+[data-testid="stMetric"] {{ background: #F6F2EE; border: 1px solid #e8e2dc; border-radius: 22px; padding: 16px 20px; }}
+[data-testid="stExpander"] {{ border-radius: 14px; }}
 .stProgress > div > div > div > div {{ background-color: {NAR}; }}
 </style>""", unsafe_allow_html=True)
 
