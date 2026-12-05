@@ -29,8 +29,12 @@ h2, h3 {{ font-weight: 700; color: #060606; }}
 /* Panel lateral negro, como la barra del sitio */
 [data-testid="stSidebar"] {{ background: #060606; border-right: 1px solid rgba(255,255,255,.08); }}
 [data-testid="stSidebar"] * {{ color: #F6F2EE; }}
-[data-testid="stSidebar"] input {{ background: #161616 !important; color: #FFFFFF !important; border: 1px solid #2a2a2a !important; border-radius: 14px !important; }}
-[data-testid="stSidebar"] [data-baseweb="input"], [data-testid="stSidebar"] [data-baseweb="base-input"] {{ background: #161616 !important; border-radius: 14px !important; }}
+[data-testid="stSidebar"] [data-baseweb="input"] {{ background: #161616 !important; border: 1px solid #3a3a3a !important; border-radius: 14px !important; }}
+[data-testid="stSidebar"] [data-baseweb="base-input"] {{ background: transparent !important; border: none !important; }}
+[data-testid="stSidebar"] input {{ background: transparent !important; border: none !important; color: #FFFFFF !important; box-shadow: none !important; }}
+[data-testid="stSidebar"] input::placeholder {{ color: #9a9a9a !important; opacity: 1; }}
+[data-testid="stSidebar"] [data-baseweb="input"] svg {{ fill: #F6F2EE !important; color: #F6F2EE !important; }}
+[data-testid="stSidebar"] [data-baseweb="input"]:focus-within {{ border-color: {NAR} !important; }}
 [data-testid="stSidebar"] [data-testid="stExpander"] {{ border: 1px solid #2a2a2a; border-radius: 14px; background: #0e0e0e; }}
 /* Botones naranjas redondeados con brillo */
 .stButton > button, .stDownloadButton > button {{ border-radius: 999px; font-weight: 700; padding: 10px 24px; border: 2px solid {NAR}; transition: transform .2s, box-shadow .2s; }}
