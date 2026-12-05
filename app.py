@@ -21,7 +21,8 @@ st.set_page_config(page_title="Plan de negocio · Kolibri", page_icon="🐦", la
 
 NAR = "#F14821"
 st.markdown(f"""<style>
-h1,h2,h3 {{ font-family: Poppins, sans-serif; }}
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap');
+html, body, [class*="css"], h1, h2, h3, h4, button, input, textarea {{ font-family: Poppins, sans-serif; }}
 .stProgress > div > div > div > div {{ background-color: {NAR}; }}
 </style>""", unsafe_allow_html=True)
 
@@ -44,7 +45,7 @@ password = secrets.get("APP_PASSWORD")
 
 # ---------- Acceso ----------
 with st.sidebar:
-    st.image("assets/logo_negro.png", width=160)
+    st.image("assets/logo_blanco.png", width=160)
     st.caption("Plan de negocio")
     es_admin = False
     if password:
