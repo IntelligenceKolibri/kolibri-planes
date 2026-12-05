@@ -1,8 +1,7 @@
 """Guardado de negocios. Cada negocio es un archivo JSON llamado <ID>.json.
 
 - LocalStorage: carpeta en disco (para pruebas y desarrollo).
-- DriveStorage: carpeta de Google Drive, usando una cuenta de servicio.
-  Requiere la carpeta compartida con el correo de la cuenta de servicio como editora.
+- DriveStorage: carpeta de Google Drive, con tu cuenta de Google (OAuth) o una cuenta de servicio.
 """
 import io
 import json
@@ -73,16 +72,49 @@ class LocalStorage:
         return out
 
 
-class DriveStorage:
-    """Guarda los JSON en una carpeta de Drive. Sin probar contra Drive real todavía."""
+FOLDER_NAME = "Kolibri Planes - Negocios"
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
 
-    def __init__(self, folder_id: str, service_account_info: dict):
-        from google.oauth2 import service_account
+
+class DriveStorage:
+    """Guarda los JSON en una carpeta de Drive. Sin probar contra Drive real todavía.
+
+    Dos formas de autenticarse:
+    - OAuth con tu propia cuenta (recomendada): los archivos son tuyos y usan tu espacio.
+      Con el permiso drive.file la app solo ve lo que ella misma crea.
+    - Cuenta de servicio: solo funciona con unidades compartidas (Workspace); en un Drive personal
+      Google rechaza crear archivos porque la cuenta de servicio no tiene espacio propio.
+    """
+
+    def __init__(self, creds, folder_id=None):
         from googleapiclient.discovery import build
-        creds = service_account.Credentials.from_service_account_info(
-            service_account_info, scopes=["https://www.googleapis.com/auth/drive"])
         self.svc = build("drive", "v3", credentials=creds, cache_discovery=False)
-        self.folder_id = folder_id
+        self.folder_id = folder_id or self._ensure_folder()
+
+    @classmethod
+    def from_oauth(cls, info: dict, folder_id=None):
+        from google.oauth2.credentials import Credentials
+        creds = Credentials(None, refresh_token=info["refresh_token"], client_id=info["client_id"],
+                            client_secret=info["client_secret"], token_uri="https://oauth2.googleapis.com/token",
+                            scopes=[DRIVE_SCOPE])
+        return cls(creds, folder_id)
+
+    @classmethod
+    def from_service_account(cls, info: dict, folder_id):
+        from google.oauth2 import service_account
+        creds = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/drive"])
+        return cls(creds, folder_id)
+
+    def _ensure_folder(self) -> str:
+        q = (f"name = '{FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' "
+             "and trashed = false")
+        r = self.svc.files().list(q=q, fields="files(id)", pageSize=1).execute()
+        files = r.get("files", [])
+        if files:
+            return files[0]["id"]
+        meta = {"name": FOLDER_NAME, "mimeType": "application/vnd.google-apps.folder"}
+        return self.svc.files().create(body=meta, fields="id").execute()["id"]
 
     def _find(self, bid):
         q = f"name = '{bid}.json' and '{self.folder_id}' in parents and trashed = false"
@@ -125,13 +157,20 @@ class DriveStorage:
         return [{"id": f["name"][:-5], "nombre": "", "updated": f.get("modifiedTime", "")} for f in r.get("files", [])]
 
 
+def _as_dict(x):
+    if isinstance(x, str):
+        return json.loads(x)
+    return dict(x)
+
+
 def get_storage(secrets_like=None, local_folder="data"):
-    """Elige Drive si hay credenciales configuradas; si no, guarda en disco."""
+    """Elige Drive (OAuth o cuenta de servicio) si hay credenciales; si no, guarda en disco."""
     s = secrets_like or {}
-    info = s.get("GOOGLE_SERVICE_ACCOUNT") or os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     folder = s.get("DRIVE_FOLDER_ID") or os.environ.get("DRIVE_FOLDER_ID")
+    oauth = s.get("GOOGLE_OAUTH")
+    if oauth:
+        return DriveStorage.from_oauth(_as_dict(oauth), folder)
+    info = s.get("GOOGLE_SERVICE_ACCOUNT") or os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
     if info and folder:
-        if isinstance(info, str):
-            info = json.loads(info)
-        return DriveStorage(folder, dict(info))
+        return DriveStorage.from_service_account(_as_dict(info), folder)
     return LocalStorage(local_folder)

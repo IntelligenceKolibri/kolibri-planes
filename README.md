@@ -21,15 +21,26 @@ streamlit run app.py
 
 ## Guardar en Drive
 
-1. En Google Cloud, crea una cuenta de servicio y activa la API de Google Drive.
-2. Crea una carpeta en tu Drive y compártela con el correo de la cuenta de servicio, como editora.
-3. Guarda estos secretos (`.streamlit/secrets.toml` o los secretos de la nube; nunca en GitHub):
+Se usa tu propia cuenta de Google (OAuth), así los archivos son tuyos y usan tu espacio. Con el permiso
+`drive.file` la app solo ve lo que ella misma crea: una carpeta "Kolibri Planes - Negocios" con un archivo por negocio.
+
+1. En Google Cloud, crea un proyecto y activa la API de Google Drive.
+2. Configura la pantalla de consentimiento OAuth (externa) y publícala en producción, para que el token no caduque a los 7 días.
+3. Crea unas credenciales OAuth de tipo "Aplicación web" con `https://developers.google.com/oauthplayground` como URI de redireccionamiento.
+4. En OAuth Playground, usa tus credenciales, autoriza el alcance `https://www.googleapis.com/auth/drive.file` y obtén el refresh token.
+5. Guarda estos secretos (en `.streamlit/secrets.toml` o en los secretos de la nube; nunca en GitHub):
 
 ```
 APP_PASSWORD = "clave-del-equipo"
-DRIVE_FOLDER_ID = "id-de-la-carpeta"
-GOOGLE_SERVICE_ACCOUNT = '''{ ...contenido del JSON de la cuenta de servicio... }'''
+
+[GOOGLE_OAUTH]
+client_id = "..."
+client_secret = "..."
+refresh_token = "..."
 ```
+
+Alternativa con cuenta de servicio (`GOOGLE_SERVICE_ACCOUNT` y `DRIVE_FOLDER_ID`): solo funciona con unidades compartidas
+de Google Workspace. En un Drive personal, Google no deja que la cuenta de servicio cree archivos.
 
 `APP_PASSWORD` protege crear negocios y ver la lista. Quien tenga un ID puede abrir solo ese negocio.
 

@@ -103,3 +103,15 @@ def test_pdf_logo_corrupto_no_rompe():
     b = empty_business("KOL-CCCCCC")
     b["brand"] = {"colors": [], "logo_b64": "no-es-base64!!", "logo_name": "x"}
     assert build_pdf(b)[:5] == b"%PDF-"
+
+
+def test_eleccion_de_almacenamiento(monkeypatch, tmp_path):
+    from kolibri_planes import storage as S
+    llamadas = []
+    monkeypatch.setattr(S.DriveStorage, "from_oauth", classmethod(lambda cls, info, folder=None: llamadas.append(("oauth", dict(info), folder)) or "drive-oauth"))
+    monkeypatch.setattr(S.DriveStorage, "from_service_account", classmethod(lambda cls, info, folder: llamadas.append(("sa", dict(info), folder)) or "drive-sa"))
+    assert isinstance(S.get_storage({}, str(tmp_path)), S.LocalStorage)
+    assert S.get_storage({"GOOGLE_SERVICE_ACCOUNT": {"x": 1}}, str(tmp_path)).__class__ is S.LocalStorage  # sin carpeta no usa Drive
+    assert S.get_storage({"GOOGLE_OAUTH": {"client_id": "a", "client_secret": "b", "refresh_token": "c"}}) == "drive-oauth"
+    assert S.get_storage({"GOOGLE_SERVICE_ACCOUNT": '{"x": 1}', "DRIVE_FOLDER_ID": "F"}) == "drive-sa"
+    assert llamadas[0][0] == "oauth" and llamadas[1] == ("sa", {"x": 1}, "F")
