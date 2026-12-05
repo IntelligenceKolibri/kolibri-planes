@@ -29,19 +29,17 @@ h2, h3 {{ font-weight: 700; color: #060606; }}
 /* Panel lateral negro, como la barra del sitio */
 [data-testid="stSidebar"] {{ background: #060606; border-right: 1px solid rgba(255,255,255,.08); }}
 [data-testid="stSidebar"] * {{ color: #F6F2EE; }}
-[data-testid="stSidebar"] [data-baseweb="input"] {{ background: #161616 !important; border: 1px solid #3a3a3a !important; border-radius: 14px !important; }}
-[data-testid="stSidebar"] [data-baseweb="base-input"] {{ background: transparent !important; border: none !important; }}
-[data-testid="stSidebar"] input {{ background: transparent !important; border: none !important; color: #FFFFFF !important; box-shadow: none !important; }}
+[data-testid="stSidebar"] [data-testid="stTextInputRootElement"] {{ background: #161616 !important; border: 1px solid #3a3a3a !important; border-radius: 14px !important; }}
+[data-testid="stSidebar"] [data-testid="stTextInputRootElement"] *:not(svg):not(path) {{ background: transparent !important; border-color: transparent !important; box-shadow: none !important; }}
+[data-testid="stSidebar"] [data-testid="stTextInputRootElement"] input {{ color: #FFFFFF !important; }}
 [data-testid="stSidebar"] input::placeholder {{ color: #9a9a9a !important; opacity: 1; }}
-[data-testid="stSidebar"] [data-baseweb="input"] svg {{ fill: #F6F2EE !important; color: #F6F2EE !important; }}
-[data-testid="stSidebar"] [data-baseweb="input"]:focus-within {{ border-color: {NAR} !important; }}
+[data-testid="stSidebar"] [data-testid="stTextInputRootElement"] svg {{ fill: #F6F2EE !important; color: #F6F2EE !important; }}
+[data-testid="stSidebar"] [data-testid="stTextInputRootElement"]:focus-within {{ border-color: {NAR} !important; }}
 [data-testid="stSidebar"] [data-testid="stExpander"] {{ border: 1px solid #2a2a2a; border-radius: 14px; background: #0e0e0e; }}
 /* Botones naranjas redondeados con brillo */
-.stButton > button, .stDownloadButton > button {{ border-radius: 999px; font-weight: 700; padding: 10px 24px; border: 2px solid {NAR}; transition: transform .2s, box-shadow .2s; }}
-.stButton > button[kind="primary"], .stDownloadButton > button[kind="primary"] {{ background: {NAR}; color: #fff; box-shadow: 0 6px 18px rgba(241,72,33,.28); }}
-.stButton > button[kind="secondary"] {{ background: transparent; color: {NAR}; }}
-[data-testid="stSidebar"] .stButton > button[kind="secondary"] {{ color: #FFFFFF; border-color: #FFFFFF55; }}
-.stButton > button:hover, .stDownloadButton > button:hover {{ transform: translateY(-2px); box-shadow: 0 10px 26px rgba(241,72,33,.38); }}
+.stButton > button, .stDownloadButton > button {{ border-radius: 999px; font-weight: 700; padding: 10px 24px; background: {NAR} !important; color: #FFFFFF !important; border: 2px solid {NAR} !important; box-shadow: 0 6px 18px rgba(241,72,33,.28); transition: transform .2s, box-shadow .2s; }}
+.stButton > button p, .stDownloadButton > button p {{ color: #FFFFFF !important; font-weight: 700; }}
+.stButton > button:hover, .stDownloadButton > button:hover {{ background: #EA6B4B !important; border-color: #EA6B4B !important; transform: translateY(-2px); box-shadow: 0 10px 26px rgba(241,72,33,.38); }}
 /* Pestañas y tarjetas */
 .stTabs [data-baseweb="tab"] {{ font-weight: 500; }}
 .stTabs [aria-selected="true"] {{ color: {NAR}; }}
