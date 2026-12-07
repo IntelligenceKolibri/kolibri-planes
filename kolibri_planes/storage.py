@@ -89,6 +89,7 @@ class DriveStorage:
     def __init__(self, creds, folder_id=None):
         import threading
         self._creds = creds
+        self._ids = {}  # id de archivo por negocio: ahorra una consulta en cada guardado
         self._local = threading.local()  # el cliente HTTP de Google no es seguro entre hilos; uno por hilo
         self.folder_id = folder_id or self._ensure_folder()
 
@@ -126,10 +127,14 @@ class DriveStorage:
         return self.svc.files().create(body=meta, fields="id").execute(num_retries=3)["id"]
 
     def _find(self, bid):
+        if bid in self._ids:
+            return self._ids[bid]
         q = f"name = '{bid}.json' and '{self.folder_id}' in parents and trashed = false"
         r = self.svc.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True,
                                   includeItemsFromAllDrives=True).execute(num_retries=3)
         files = r.get("files", [])
+        if files:
+            self._ids[bid] = files[0]["id"]
         return files[0]["id"] if files else None
 
     def exists(self, bid) -> bool:
@@ -157,7 +162,8 @@ class DriveStorage:
             self.svc.files().update(fileId=fid, media_body=media, supportsAllDrives=True).execute(num_retries=3)
         else:
             meta = {"name": f"{biz['id']}.json", "parents": [self.folder_id]}
-            self.svc.files().create(body=meta, media_body=media, fields="id", supportsAllDrives=True).execute(num_retries=3)
+            self._ids[biz["id"]] = self.svc.files().create(
+                body=meta, media_body=media, fields="id", supportsAllDrives=True).execute(num_retries=3)["id"]
 
     def list_all(self) -> list:
         q = f"'{self.folder_id}' in parents and trashed = false and name contains '.json'"
