@@ -12,6 +12,7 @@ import json
 
 import streamlit as st
 
+from kolibri_planes.backup import BackupError, all_to_zip, business_to_bytes, parse_business, parse_zip, restore_into
 from kolibri_planes.finance import build_plan, money
 from kolibri_planes.pdf import build_pdf
 from kolibri_planes.questions import SECTIONS, completeness, visible_questions
@@ -102,6 +103,27 @@ with st.sidebar:
         with st.expander("Negocios guardados"):
             for b in storage.list_all():
                 st.write(f"**{b['id']}** {b['nombre']}")
+        with st.expander("Respaldo de todos los negocios"):
+            st.caption("Descarga un .zip con todos los negocios, o restaura uno que guardaste antes. Hazlo seguido si Drive aún no está conectado.")
+            if st.button("Preparar respaldo", use_container_width=True, key="prep_zip"):
+                todos = [b for b in (storage.load(x["id"]) for x in storage.list_all()) if b]
+                st.session_state["zip_all"] = all_to_zip(todos) if todos else None
+                st.session_state["zip_n"] = len(todos)
+            if st.session_state.get("zip_all"):
+                st.download_button(f"Descargar respaldo ({st.session_state['zip_n']} negocios)", data=st.session_state["zip_all"],
+                                   file_name="Respaldo_Kolibri_negocios.zip", mime="application/zip", use_container_width=True)
+            elif "zip_n" in st.session_state:
+                st.info("Todavía no hay negocios para respaldar.")
+            up_all = st.file_uploader("Restaurar desde .zip o .json", type=["zip", "json"], key="up_all")
+            if up_all is not None and st.button("Restaurar negocios", use_container_width=True, key="restore_all"):
+                try:
+                    datos = up_all.getvalue()
+                    lista = parse_zip(datos) if up_all.name.lower().endswith(".zip") else [parse_business(datos)]
+                    for b in lista:
+                        storage.save(b)
+                    st.success(f"Se restauraron {len(lista)} negocio(s): " + ", ".join(b["id"] for b in lista))
+                except BackupError as e:
+                    st.error(str(e))
 
 biz = st.session_state.get("biz")
 if not biz:
@@ -135,7 +157,7 @@ def _widget(q):
     return st.text_input(q.label, value=cur or "", help=q.help or None, key=k)
 
 
-tabs = st.tabs([s.title for s in SECTIONS] + ["Marca", "Plan financiero", "PDF"])
+tabs = st.tabs([s.title for s in SECTIONS] + ["Marca", "Plan financiero", "PDF", "Respaldo"])
 
 for tab, sec in zip(tabs, SECTIONS):
     with tab:
@@ -184,6 +206,24 @@ with tabs[len(SECTIONS) + 2]:
     st.progress(av["pct"] / 100, text=f"Avance del cuestionario: {av['pct']}%")
     st.write("Puedes descargar el PDF aunque esté incompleto: lo que falta aparece como **Pendiente**.")
     st.download_button("Descargar PDF", data=build_pdf(biz), file_name=f"Plan_{bid}.pdf", mime="application/pdf", type="primary")
+
+with tabs[len(SECTIONS) + 3]:
+    st.write("Guarda una copia de este negocio en tu computadora, o regrésalo a como estaba con un respaldo.")
+    st.download_button("Descargar respaldo de este negocio", data=business_to_bytes(biz), file_name=f"Respaldo_{bid}.json",
+                       mime="application/json", key=f"{bid}_dl_backup")
+    up_b = st.file_uploader("Restaurar desde un respaldo (.json)", type=["json"], key=f"{bid}_up_backup")
+    st.caption(f"Lo que hay ahora en {bid} se reemplaza por el contenido del respaldo. El ID no cambia.")
+    if up_b is not None and st.button("Restaurar este negocio", key=f"{bid}_do_restore"):
+        try:
+            nuevo = restore_into(biz, parse_business(up_b.getvalue()))
+        except BackupError as e:
+            st.error(str(e))
+        else:
+            storage.save(nuevo)
+            for k in [k for k in st.session_state if str(k).startswith(f"{bid}_")]:
+                del st.session_state[k]  # que los campos tomen los valores restaurados
+            st.session_state["biz"] = nuevo
+            st.rerun()
 
 c2.progress(av["pct"] / 100, text=f"{av['pct']}%")
 

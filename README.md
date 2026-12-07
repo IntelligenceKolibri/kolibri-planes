@@ -11,6 +11,8 @@ y descargar el PDF con la plantilla de Kolibri, aunque esté incompleto (lo que 
 - Pestaña Marca: logotipo y paleta de colores del negocio.
 - PDF con logo, colores y tipografía de Kolibri.
 - Guardado automático. En Drive si hay credenciales; si no, en la carpeta local `data/`.
+- Respaldo manual: pestaña Respaldo (descargar y restaurar un negocio en .json) y, para el administrador, un .zip con todos los negocios en el panel izquierdo.
+  Mientras Drive no esté conectado, la carpeta `data/` de la nube se borra al reiniciar la app: descarga respaldos seguido.
 
 ## Correr en tu computadora
 

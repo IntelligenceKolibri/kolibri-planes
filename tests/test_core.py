@@ -115,3 +115,22 @@ def test_eleccion_de_almacenamiento(monkeypatch, tmp_path):
     assert S.get_storage({"GOOGLE_OAUTH": {"client_id": "a", "client_secret": "b", "refresh_token": "c"}}) == "drive-oauth"
     assert S.get_storage({"GOOGLE_SERVICE_ACCOUNT": '{"x": 1}', "DRIVE_FOLDER_ID": "F"}) == "drive-sa"
     assert llamadas[0][0] == "oauth" and llamadas[1] == ("sa", {"x": 1}, "F")
+
+
+def test_respaldo_ida_y_vuelta():
+    from kolibri_planes.backup import BackupError, all_to_zip, business_to_bytes, parse_business, parse_zip, restore_into
+    import pytest
+    b = empty_business("KOL-ABC234")
+    b["answers"] = {"nombre_negocio": "Dulce Casa", "precio": 100.0}
+    b["brand"]["colors"] = ["#F14821"]
+    assert parse_business(business_to_bytes(b))["answers"]["nombre_negocio"] == "Dulce Casa"
+    c = empty_business("KOL-ZZZ999")
+    assert len(parse_zip(all_to_zip([b, c]))) == 2
+    otro = empty_business("KOL-XYZ234")
+    r = restore_into(otro, parse_business(business_to_bytes(b)))
+    assert r["id"] == "KOL-XYZ234" and r["answers"]["precio"] == 100.0
+    for malo in (b"no es json", b"[]", b'{"id": "X"}', b'{"id": "KOL-ABC234", "answers": []}'):
+        with pytest.raises(BackupError):
+            parse_business(malo)
+    with pytest.raises(BackupError):
+        parse_zip(b"no es zip")
