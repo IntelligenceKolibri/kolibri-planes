@@ -59,10 +59,16 @@ def _secrets() -> dict:
 
 @st.cache_resource
 def _storage():
-    return get_storage(_secrets())
+    try:
+        return get_storage(_secrets()), None
+    except Exception as e:  # Drive mal configurado: no tirar la app, avisar y guardar en disco
+        return get_storage({}), f"{type(e).__name__}: {e}"
 
 
-storage = _storage()
+storage, drive_error = _storage()
+if drive_error:
+    st.warning("No se pudo conectar con Google Drive, así que por ahora se guarda solo en el servidor "
+               "(se puede perder al reiniciar). Revisa los secretos de Drive. Detalle: " + drive_error[:300])
 secrets = _secrets()
 password = secrets.get("APP_PASSWORD")
 
