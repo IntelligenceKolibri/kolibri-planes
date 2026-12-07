@@ -87,9 +87,17 @@ class DriveStorage:
     """
 
     def __init__(self, creds, folder_id=None):
-        from googleapiclient.discovery import build
-        self.svc = build("drive", "v3", credentials=creds, cache_discovery=False)
+        import threading
+        self._creds = creds
+        self._local = threading.local()  # el cliente HTTP de Google no es seguro entre hilos; uno por hilo
         self.folder_id = folder_id or self._ensure_folder()
+
+    @property
+    def svc(self):
+        if getattr(self._local, "svc", None) is None:
+            from googleapiclient.discovery import build
+            self._local.svc = build("drive", "v3", credentials=self._creds, cache_discovery=False)
+        return self._local.svc
 
     @classmethod
     def from_oauth(cls, info: dict, folder_id=None):
@@ -110,17 +118,17 @@ class DriveStorage:
     def _ensure_folder(self) -> str:
         q = (f"name = '{FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' "
              "and trashed = false")
-        r = self.svc.files().list(q=q, fields="files(id)", pageSize=1).execute()
+        r = self.svc.files().list(q=q, fields="files(id)", pageSize=1).execute(num_retries=3)
         files = r.get("files", [])
         if files:
             return files[0]["id"]
         meta = {"name": FOLDER_NAME, "mimeType": "application/vnd.google-apps.folder"}
-        return self.svc.files().create(body=meta, fields="id").execute()["id"]
+        return self.svc.files().create(body=meta, fields="id").execute(num_retries=3)["id"]
 
     def _find(self, bid):
         q = f"name = '{bid}.json' and '{self.folder_id}' in parents and trashed = false"
         r = self.svc.files().list(q=q, fields="files(id)", pageSize=1, supportsAllDrives=True,
-                                  includeItemsFromAllDrives=True).execute()
+                                  includeItemsFromAllDrives=True).execute(num_retries=3)
         files = r.get("files", [])
         return files[0]["id"] if files else None
 
@@ -146,15 +154,15 @@ class DriveStorage:
         media = MediaIoBaseUpload(io.BytesIO(data), mimetype="application/json", resumable=False)
         fid = self._find(biz["id"])
         if fid:
-            self.svc.files().update(fileId=fid, media_body=media, supportsAllDrives=True).execute()
+            self.svc.files().update(fileId=fid, media_body=media, supportsAllDrives=True).execute(num_retries=3)
         else:
             meta = {"name": f"{biz['id']}.json", "parents": [self.folder_id]}
-            self.svc.files().create(body=meta, media_body=media, fields="id", supportsAllDrives=True).execute()
+            self.svc.files().create(body=meta, media_body=media, fields="id", supportsAllDrives=True).execute(num_retries=3)
 
     def list_all(self) -> list:
         q = f"'{self.folder_id}' in parents and trashed = false and name contains '.json'"
         r = self.svc.files().list(q=q, fields="files(name,modifiedTime)", pageSize=200, supportsAllDrives=True,
-                                  includeItemsFromAllDrives=True).execute()
+                                  includeItemsFromAllDrives=True).execute(num_retries=3)
         return [{"id": f["name"][:-5], "nombre": "", "updated": f.get("modifiedTime", "")} for f in r.get("files", [])]
 
 

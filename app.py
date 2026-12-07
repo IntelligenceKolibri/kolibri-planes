@@ -78,6 +78,18 @@ def _storage():
 
 
 storage, drive_error = _storage()
+
+
+def guardar(b) -> bool:
+    """Guarda sin tumbar la app si Drive falla un momento; avisa y reintenta en el siguiente cambio."""
+    try:
+        storage.save(b)
+        return True
+    except Exception as e:
+        st.error(f"No se pudo guardar en este momento ({type(e).__name__}). Tus cambios siguen en pantalla; "
+                 "intenta de nuevo y descarga un respaldo desde la pestaña Respaldo. Detalle: " + str(e)[:200])
+        return False
+
 if drive_error:
     st.warning("No se pudo conectar con Google Drive, así que por ahora se guarda solo en el servidor "
                "(se puede perder al reiniciar). Revisa los secretos de Drive. Detalle: " + drive_error[:700])
@@ -115,12 +127,15 @@ with st.sidebar:
         st.subheader("Nuevo negocio")
         if st.button("Crear negocio nuevo", use_container_width=True, type="primary"):
             biz = empty_business(new_id())
-            storage.save(biz)
-            st.session_state["biz"] = biz
-            st.session_state["admin"] = True
+            if guardar(biz):
+                st.session_state["biz"] = biz
+                st.session_state["admin"] = True
         with st.expander("Negocios guardados"):
-            for b in storage.list_all():
-                st.write(f"**{b['id']}** {b['nombre']}")
+            try:
+                for b in storage.list_all():
+                    st.write(f"**{b['id']}** {b['nombre']}")
+            except Exception as e:
+                st.error(f"No se pudo leer la lista ({type(e).__name__}).")
         with st.expander("Respaldo de todos los negocios"):
             st.caption("Descarga un .zip con todos los negocios, o restaura uno que guardaste antes. Hazlo seguido si Drive aún no está conectado.")
             if st.button("Preparar respaldo", use_container_width=True, key="prep_zip"):
@@ -247,5 +262,5 @@ c2.progress(av["pct"] / 100, text=f"{av['pct']}%")
 
 # ---------- Autoguardado ----------
 if json.dumps(biz, sort_keys=True, ensure_ascii=False) != snapshot:
-    storage.save(biz)
-    st.toast("Guardado")
+    if guardar(biz):
+        st.toast("Guardado")
