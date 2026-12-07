@@ -94,6 +94,7 @@ class DriveStorage:
     @classmethod
     def from_oauth(cls, info: dict, folder_id=None):
         from google.oauth2.credentials import Credentials
+        info = {k: str(v).strip().strip('"').strip() for k, v in info.items()}
         creds = Credentials(None, refresh_token=info["refresh_token"], client_id=info["client_id"],
                             client_secret=info["client_secret"], token_uri="https://oauth2.googleapis.com/token",
                             scopes=[DRIVE_SCOPE])

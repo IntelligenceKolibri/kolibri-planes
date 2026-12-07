@@ -57,18 +57,30 @@ def _secrets() -> dict:
         return {}
 
 
+def _revision(sec: dict) -> str:
+    """Datos no secretos para encontrar errores de configuración (sin mostrar los secretos)."""
+    o = sec.get("GOOGLE_OAUTH")
+    if not o:
+        return " | No hay [GOOGLE_OAUTH] en Secrets."
+    o = dict(o)
+    cid, cs, rt = str(o.get("client_id", "")), str(o.get("client_secret", "")), str(o.get("refresh_token", ""))
+    return (f" | client_id termina en ...{cid[-28:]} | secreto: empieza {cs[:6]!r}, {len(cs)} caracteres"
+            f" | token: empieza {rt[:3]!r}, {len(rt)} caracteres, espacios={rt != rt.strip() or ' ' in rt}"
+            f" | claves={sorted(o.keys())}")
+
+
 @st.cache_resource
 def _storage():
     try:
         return get_storage(_secrets()), None
     except Exception as e:  # Drive mal configurado: no tirar la app, avisar y guardar en disco
-        return get_storage({}), f"{type(e).__name__}: {e}"
+        return get_storage({}), f"{type(e).__name__}: {e}" + _revision(_secrets())
 
 
 storage, drive_error = _storage()
 if drive_error:
     st.warning("No se pudo conectar con Google Drive, así que por ahora se guarda solo en el servidor "
-               "(se puede perder al reiniciar). Revisa los secretos de Drive. Detalle: " + drive_error[:300])
+               "(se puede perder al reiniciar). Revisa los secretos de Drive. Detalle: " + drive_error[:700])
 secrets = _secrets()
 password = secrets.get("APP_PASSWORD")
 
